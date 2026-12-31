@@ -6,7 +6,7 @@ import test from 'node:test';
 import { initAuthCreds } from '@whiskeysockets/baileys';
 
 import { usePostgresAuthState } from '../src/auth.js';
-import { hifadhi, tengenezaPool } from '../src/db.js';
+import { hifadhi, tengenezaPool, vikaoVinavyohitajika } from '../src/db.js';
 import { Mtumaji } from '../src/mtumaji.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -44,7 +44,9 @@ async function andaa(pool) {
     (await pool.query(`INSERT INTO michango_ujumbe (mgeni_id, aina, hali, wa_id, kosa, simu, maandishi, picha_url, majaribio, haraka, created, updated)
        SELECT $1, $2, 'kwenye_foleni', '', '', simu, 'Habari ' || jina, $3, 0, false, $4, now() FROM michango_mgeni WHERE id = $1 RETURNING id`,
        [mgeniId, aina, picha, created])).rows[0].id;
-  await hifadhi(pool).hakikishaHali();
+  await pool.query(`INSERT INTO wa_hali (id, harusi_id, inahitajika, hali, qr, namba, taarifa, imesitishwa, sababu_ya_kusimama,
+      kikomo_cha_whatsapp, anza_upya, pairing_namba, kikomo_siku, kikomo_saa, updated)
+    VALUES (1, 1, true, 'haijaanza', '', '', '', false, '', '', false, '', 40, 15, now())`);
   return { mgeni, ujumbe };
 }
 
@@ -53,7 +55,7 @@ const hali = async (pool, id) => (await pool.query('SELECT hali, kosa, wa_id, ma
 test('mzunguko wa kutuma na kinga', { skip }, async (t) => {
   const pool = tengenezaPool(cfg);
   t.after(() => pool.end());
-  const db = hifadhi(pool);
+  const db = hifadhi(pool, { id: 1, harusiId: 1 });
   const { mgeni, ujumbe } = await andaa(pool);
 
   const a = await mgeni('Asha', '255711000001');
@@ -138,7 +140,7 @@ test('mzunguko wa kutuma na kinga', { skip }, async (t) => {
 test('makosa mfululizo yanasimamisha, kikomo cha WhatsApp kinasimamisha saa 2', { skip }, async (t) => {
   const pool = tengenezaPool(cfg);
   t.after(() => pool.end());
-  const db = hifadhi(pool);
+  const db = hifadhi(pool, { id: 1, harusiId: 1 });
   const { mgeni, ujumbe } = await andaa(pool);
   const ids = [];
   for (let i = 1; i <= 3; i++) ids.push(await ujumbe(await mgeni(`M${i}`, `25571100001${i}`), 'kikumbusho'));
@@ -170,11 +172,12 @@ test('session ya WhatsApp inahifadhiwa Postgres', { skip }, async (t) => {
   const pool = tengenezaPool(cfg);
   t.after(() => pool.end());
   await pool.query('TRUNCATE wa_auth');
-  const a1 = await usePostgresAuthState(pool);
+  await pool.query(`INSERT INTO wa_auth (jina, data) VALUES ('s2:creds', '{}')`); // namba ya kamati nyingine
+  const a1 = await usePostgresAuthState(pool, 's1:');
   a1.state.creds.me = { id: '255711000001:5@s.whatsapp.net' };
   await a1.saveCreds();
   await a1.state.keys.set({ 'pre-key': { 1: { public: Buffer.from([1, 2, 3]), private: Buffer.from([4]) }, 2: null } });
-  const a2 = await usePostgresAuthState(pool);
+  const a2 = await usePostgresAuthState(pool, 's1:');
   assert.equal(a2.state.creds.me.id, '255711000001:5@s.whatsapp.net');
   assert.deepEqual(Buffer.from(a2.state.creds.noiseKey.public), Buffer.from(a1.state.creds.noiseKey.public));
   const k = await a2.state.keys.get('pre-key', ['1', '2']);
@@ -183,6 +186,51 @@ test('session ya WhatsApp inahifadhiwa Postgres', { skip }, async (t) => {
   await a2.state.keys.set({ 'pre-key': { 1: null } });
   assert.equal((await a2.state.keys.get('pre-key', ['1']))['1'], null);
   await a2.futa();
-  assert.equal((await pool.query('SELECT count(*) FROM wa_auth')).rows[0].count, '0');
+  assert.deepEqual((await pool.query('SELECT jina FROM wa_auth')).rows.map((r) => r.jina), ['s2:creds']);
+  await assert.rejects(() => usePostgresAuthState(pool, "x'; --"));
   assert.ok(initAuthCreds().noiseKey); // creds mpya zinatengenezwa bila session
+});
+
+test('namba nyingi: kila namba inaona foleni ya tukio lake tu', { skip }, async (t) => {
+  const pool = tengenezaPool(cfg);
+  t.after(() => pool.end());
+  const { mgeni, ujumbe } = await andaa(pool);
+  // Tukio la pili (la kamati yenye mmiliki), lililolipiwa, na tukio la tatu ambalo muda wake umeisha
+  await pool.query(`INSERT INTO auth_user (id, password, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined)
+    VALUES (50, '', false, '255700000050', '', '', '', false, true, now()) ON CONFLICT (id) DO NOTHING`);
+  for (const [id, hali, inaisha] of [[2, 'imelipwa', '2999-01-01'], [3, 'imelipwa', '2000-01-01']]) {
+    await pool.query(`INSERT INTO michango_harusi (id, jina, mwenye_harusi, familia, tarehe_mwisho, maelekezo_malipo, kadi_template,
+        jina_x, jina_y, jina_ukubwa, jina_upana_max, jina_rangi, jina_fonti, vikumbusho_vimewashwa, vikumbusho_kwa_siku,
+        vikumbusho_jumla_max, shukrani_zimewashwa, ujumbe_kadi, ujumbe_kikumbusho, ujumbe_salio, ujumbe_shukrani, created,
+        mmiliki_id, hali, inaisha_tarehe)
+      VALUES ($1, 'H${id}', 'R', '', '2026-11-30', 'M-Pesa', 't.jpg', .5, .45, 50, .7, '#000000', 'GreatVibes-Regular.ttf',
+        true, 1, 4, true, '', '', '', '', now(), 50, $2, $3)`, [id, hali, inaisha]);
+    await pool.query(`INSERT INTO wa_hali (id, harusi_id, inahitajika, hali, qr, namba, taarifa, imesitishwa, sababu_ya_kusimama,
+        kikomo_cha_whatsapp, anza_upya, pairing_namba, kikomo_siku, kikomo_saa, updated)
+      VALUES ($1, $1, true, 'haijaanza', '', '', '', false, '', '', false, '', 40, 15, now())`, [id]);
+  }
+  const vikao = await vikaoVinavyohitajika(pool, 10);
+  assert.deepEqual(vikao.map((k) => k.id), [1, 2]); // tukio 3 limeisha
+
+  const a = await mgeni('Asha', '255711000001');
+  const wa1 = await ujumbe(a, 'kadi');
+  const b = (await pool.query(`INSERT INTO michango_mgeni (harusi_id, jina, simu, kadi, amejitoa, maelezo, created)
+       VALUES (2, 'Bahati', '255711000002', '', false, '', now()) RETURNING id`)).rows[0].id;
+  const wa2 = await ujumbe(b, 'kadi');
+  const db1 = hifadhi(pool, { id: 1, harusiId: 1 });
+  const db2 = hifadhi(pool, { id: 2, harusiId: 2 });
+  assert.equal((await db1.unaofuata()).id, wa1);
+  assert.equal((await db2.unaofuata()).id, wa2);
+  assert.equal(await db1.foleni(), 1);
+
+  const sock = socketYaKuigiza();
+  const m2 = new Mtumaji({ db: db2, cfg, log, sleep: async () => {}, sasa: () => SAA_TISA, pakua: async () => Buffer.from('jpg'), rnd: () => 0 });
+  m2.wekaSocket(sock, true);
+  assert.equal((await m2.hatua()).sababu, 'imetumwa');
+  assert.equal((await hali(pool, wa1)).hali, 'kwenye_foleni'); // namba ya tukio 2 haikugusa jumbe za tukio 1
+  assert.deepEqual(await db1.idadiZilizotumwa(), { saa: 0, siku: 0 });
+  assert.equal((await db2.idadiZilizotumwa()).saa, 1);
+  // Kusimamishwa kwa namba moja hakusimamishi nyingine
+  await db2.simamisha(new Date('2999-01-01'), 'kinga');
+  assert.equal((await db1.soma()).imesimamishwa_mpaka, null);
 });

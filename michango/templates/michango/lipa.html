@@ -1,0 +1,39 @@
+{% extends "michango/base.html" %}
+{% load michango_extras %}
+{% block title %}Kifurushi{% endblock %}
+{% block brand %}Kifurushi{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Chagua kifurushi</h1>
+  <p class="muted small">{% if harusi.iko_hai and not harusi.bila_vikomo %}Kifurushi chako: {{ harusi.kifurushi.jina }} mpaka {{ harusi.inaisha_tarehe|date:"d.m.Y" }}. Ukilipa tena, siku zinaongezwa.{% else %}Lipa mara moja kwa tukio hili. Hakuna malipo ya kila mwezi.{% endif %}</p></div></div>
+
+<div class="notice info"><svg class="ico"><use href="#i-wallet"/></svg><span>Michango ya wageni haipiti hapa. Inaenda moja kwa moja kwenye namba yenu ya malipo.</span></div>
+{% if not pesapal_iko %}<div class="notice err"><svg class="ico"><use href="#i-alert"/></svg><span>Malipo ya mtandaoni bado hayajawekwa. Wasiliana na JamiiTek.</span></div>{% endif %}
+
+{% for k in vifurushi %}
+<section class="card">
+  <div class="card-head"><h2>{{ k.jina }}</h2><b class="num">TSh {{ k.bei|tsh }}</b></div>
+  {% if k.maelezo %}<p class="muted small">{{ k.maelezo }}</p>{% endif %}
+  <ul class="small" style="margin:10px 0 14px;padding-left:18px">
+    <li>Wageni hadi {{ k.wageni_max }}</li>
+    <li>Siku {{ k.siku }}</li>
+    <li>{% if k.whatsapp %}Kutuma kadi kwa WhatsApp kwa namba yenu{% else %}Bila kutuma kwa WhatsApp{% endif %}</li>
+    <li>{% if k.vikumbusho %}Vikumbusho na shukrani{% else %}Bila vikumbusho{% endif %}</li>
+  </ul>
+  <form method="post">{% csrf_token %}<input type="hidden" name="kifurushi" value="{{ k.pk }}">
+    <button class="btn {% if forloop.counter == 2 %}gold{% else %}pri{% endif %} block"{% if not pesapal_iko or k.wageni_max < wageni %} disabled{% endif %}>Lipa TSh {{ k.bei|tsh }}</button>
+    {% if k.wageni_max < wageni %}<div class="help">Una wageni {{ wageni }}; kifurushi hiki ni kidogo.</div>{% endif %}
+  </form>
+</section>
+{% endfor %}
+
+{% if malipo %}
+<section class="card">
+  <h2>Malipo ya tukio hili</h2>
+  <ul class="list">{% for m in malipo %}
+    <li><div class="item"><span class="item-main"><span class="item-title">{{ m.kifurushi.jina }} · TSh {{ m.kiasi|tsh }}</span>
+      <span class="item-sub">{{ m.created|date:"d.m.Y H:i" }} · {{ m.get_hali_display }}{% if m.njia %} · {{ m.njia }}{% endif %}</span></span></div></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

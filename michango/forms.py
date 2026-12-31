@@ -15,6 +15,17 @@ class MgeniForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.harusi = harusi or getattr(self.instance, "harusi", None)
 
+    def clean(self):
+        data = super().clean()
+        h = self.harusi
+        if h and not self.instance.pk and h.wageni_max is not None and h.wageni.count() >= h.wageni_max:
+            if h.iko_hai:
+                raise forms.ValidationError(f"Kifurushi chako kinaruhusu wageni {h.wageni_max}. Badilisha kifurushi ili kuongeza.")
+            raise forms.ValidationError(
+                f"Tukio la majaribio linaruhusu wageni {h.wageni_max}. Lipa kifurushi ili kuongeza wageni wote."
+            )
+        return data
+
     def clean_simu(self):
         simu = safisha_simu(self.cleaned_data.get("simu", ""))
         if simu and len(simu) < 10:
@@ -189,3 +200,52 @@ class KadiForm(forms.ModelForm):
 
 class PichaYaKadiForm(forms.Form):
     picha = forms.ImageField(label="Picha mpya ya kadi (bila jina)")
+
+
+class JisajiliForm(forms.Form):
+    jina = forms.CharField(label="Jina lako kamili", max_length=150)
+    simu = forms.CharField(
+        label="Namba ya simu", max_length=20, help_text="Utaitumia kuingia.",
+        widget=forms.TextInput(attrs={"inputmode": "tel", "placeholder": "0754 123 456", "autocomplete": "tel"}),
+    )
+    email = forms.EmailField(label="Email (hiari)", required=False)
+    nenosiri = forms.CharField(label="Nenosiri", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    nenosiri2 = forms.CharField(label="Rudia nenosiri", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def clean_simu(self):
+        from django.contrib.auth import get_user_model
+
+        simu = safisha_simu(self.cleaned_data["simu"])
+        if len(simu) < 11:
+            raise forms.ValidationError("Namba ya simu si kamili. Andika kama 0754123456.")
+        if get_user_model().objects.filter(username=simu).exists():
+            raise forms.ValidationError("Namba hii tayari ina akaunti. Ingia badala yake.")
+        return simu
+
+    def clean(self):
+        from django.contrib.auth import password_validation
+
+        data = super().clean()
+        p1, p2 = data.get("nenosiri"), data.get("nenosiri2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("nenosiri2", "Nenosiri hazilingani.")
+        elif p1:
+            try:
+                password_validation.validate_password(p1)
+            except forms.ValidationError as e:
+                self.add_error("nenosiri", e)
+        return data
+
+
+class TukioJipyaForm(forms.Form):
+    aina = forms.ChoiceField(label="Aina ya shughuli", choices=Harusi.AINA)
+    jina = forms.CharField(label="Jina la shughuli", max_length=200, help_text="Mfano: Harusi ya Neema na Juma")
+    mwenye_harusi = forms.CharField(
+        label="Wahusika wakuu", max_length=120, help_text="Linaingia kwenye kadi na ujumbe. Mfano: Neema & Juma"
+    )
+    familia = forms.CharField(label="Familia (hiari)", max_length=200, required=False)
+    tarehe_mwisho = forms.DateField(label="Mwisho wa kuchangia", widget=forms.DateInput(attrs={"type": "date"}))
+    malipo = forms.CharField(
+        label="Michango ipokelewe wapi", max_length=500,
+        help_text="Mfano: M-Pesa 0754 000 000 (Michael Mchome) au namba ya Changisha. Pesa zinaenda kwenu moja kwa moja.",
+    )

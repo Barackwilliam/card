@@ -10,7 +10,22 @@
 
 <div class="wa-layout"><div>
 <section class="card" id="hali-panel">
-  {% if not hali.worker_yuko_hewani %}
+  {% if not hali.inahitajika %}
+    <h2>Unganisha namba yako ya WhatsApp</h2>
+    <p class="muted small" style="margin:8px 0 12px">Kadi na vikumbusho vitatumwa kutoka namba yenu ya kamati, polepole (ujumbe mmoja kila dakika 1-2, saa 2 asubuhi hadi saa 2 usiku) ili kulinda namba.</p>
+    <div class="notice"><svg class="ico"><use href="#i-alert"/></svg><span>Hii si njia rasmi ya WhatsApp Business. Kuna hatari ndogo namba kuzuiwa na WhatsApp. Tumieni namba ambayo hamuitegemei kwa biashara au kazi muhimu.</span></div>
+    {% if sababu_ya_kutotuma %}
+      <a class="notice info" href="{% url 'lipa' %}" style="margin-top:12px"><svg class="ico"><use href="#i-wallet"/></svg><span>{{ sababu_ya_kutotuma }}</span></a>
+    {% else %}
+    <form method="post" class="form" style="margin-top:12px">{% csrf_token %}
+      <input type="hidden" name="kitendo" value="namba_mpya">
+      <div class="field"><label for="pairing_namba_1">Namba ya kuunganisha kwa code (si lazima)</label>
+        <input type="tel" name="pairing_namba" id="pairing_namba_1" inputmode="tel" placeholder="0754 123 456">
+        <div class="help">Ukiiacha wazi, utapata QR ya kuscan.</div></div>
+      <button class="btn pri block"><svg class="ico"><use href="#i-chat"/></svg>Nimeelewa, unganisha namba</button>
+    </form>
+    {% endif %}
+  {% elif not hali.worker_yuko_hewani %}
     <div class="notice err"><svg class="ico"><use href="#i-alert"/></svg>
       <span>Huduma ya kutuma WhatsApp haijawaka{% if hali.mapigo %} (ilionekana mara ya mwisho {{ hali.mapigo|date:"d M, H:i" }}){% endif %}. Subiri dakika 2 kisha burudisha ukurasa. Ikiendelea, mwambie aliyekuwekea mfumo.</span></div>
     <details class="more" style="margin-top:12px"><summary>Maelezo kwa msimamizi wa mfumo</summary>

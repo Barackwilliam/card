@@ -62,6 +62,9 @@ def ingiza_csv(harusi, faili_bytes: bytes, aliyeingiza=None) -> MatokeoUingizaji
         i = cols.get(key)
         return row[i].strip() if i is not None and i < len(row) else ""
 
+    kikomo = harusi.wageni_max
+    idadi = harusi.wageni.count()
+    walioachwa = 0
     for n, row in enumerate(data, start=start):
         jina = get(row, "jina")
         if not jina:
@@ -89,8 +92,12 @@ def ingiza_csv(harusi, faili_bytes: bytes, aliyeingiza=None) -> MatokeoUingizaji
             mgeni.save()
             res.wamesasishwa += 1
         else:
+            if kikomo is not None and idadi >= kikomo:
+                walioachwa += 1
+                continue
             mgeni = Mgeni.objects.create(harusi=harusi, jina=jina, simu=simu, ahadi=ahadi, maelezo=maelezo)
             res.wapya += 1
+            idadi += 1
         # "ametoa" inaongezwa tu kama mgeni hana mchango wowote bado, ili kuingiza
         # faili lilelile mara mbili kusiongeze pesa mara mbili.
         if ametoa and not mgeni.michango.exists():
@@ -98,4 +105,9 @@ def ingiza_csv(harusi, faili_bytes: bytes, aliyeingiza=None) -> MatokeoUingizaji
                 mgeni=mgeni, kiasi=ametoa, njia="nyingine", maelezo="Kutoka orodha ya awali", aliyeingiza=aliyeingiza
             )
             res.michango += 1
+    if walioachwa:
+        res.makosa.append(
+            f"Wageni {walioachwa} hawakuongezwa: kikomo cha wageni {kikomo} kimefikiwa. "
+            + ("Badilisha kifurushi ili kuongeza." if harusi.iko_hai else "Lipa kifurushi ili kuongeza wageni wote.")
+        )
     return res

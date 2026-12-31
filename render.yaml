@@ -35,4 +35,12 @@ services:
         sync: false
       - key: WHATSAPP_BACKEND
         value: baileys
+      - key: PESAPAL_CONSUMER_KEY
+        sync: false
+      - key: PESAPAL_CONSUMER_SECRET
+        sync: false
+      - key: PESAPAL_ENV
+        value: sandbox
+      - key: WA_VIKAO_MAX
+        value: "8"
 

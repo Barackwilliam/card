@@ -12,6 +12,17 @@ Teknolojia: Django 5.2, Postgres (Supabase), Supabase Storage, WhatsApp Cloud AP
 
 ---
 
+## Wateja wengi (Michango & Kadi ya JamiiTek)
+
+Mfumo mmoja unahudumia kamati nyingi:
+
+- **Usajili:** kamati inafungua akaunti `/jisajili/` kwa namba ya simu (inaingia kwa namba hiyo kwa muundo wowote) na kuunda tukio `/matukio/jipya/`.
+- **Kutenganisha:** kila mtumiaji anaona matukio ya kamati yake tu (`Mwanakamati`); msimamizi (`is_staff`) anaona yote. Mtazamaji wa kamati anaona bila kubadilisha.
+- **Vifurushi:** bei, idadi ya wageni, siku, WhatsApp na vikumbusho vinawekwa kwenye Admin > Vifurushi. Tukio la rasimu (halijalipiwa) linaruhusu wageni 10 bila WhatsApp. Tukio lisilo na mmiliki (la zamani au la msimamizi) halina vikomo.
+- **Malipo:** `/lipa/` inapeleka Pesapal; IPN `/malipo/pesapal/ipn/` inauliza Pesapal hali halisi na kufungua tukio mara moja tu. Pesa za michango ya wageni hazipiti hapa.
+- **WhatsApp:** kila tukio lina namba yake (mstari wake wa `wa_hali`, funguo `wa_auth` zenye kiambishi `s<id>:`). Worker inafungua namba ambazo kamati imeziunganisha na tukio liko hai, hadi `WA_VIKAO_MAX`, na kinga zote ziko kwa kila namba peke yake. Mgeni akijibu ACHA, hatumiwi na tukio lolote.
+- **Kuisha:** cron ya vikumbusho inaweka matukio yaliyoisha "imeisha" na kuzima namba zao.
+
 ## 1. Kuendesha kwenye kompyuta yako
 
 ```bash

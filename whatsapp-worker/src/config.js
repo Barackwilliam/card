@@ -40,7 +40,12 @@ export const config = {
   // Ujumbe ukishindwa mara hizi, unaachwa
   majaribioMax: num('WA_MAJARIBIO_MAX', 3),
 
-  // Hiari: namba (mfano 255754123456) ili kuunganisha kwa "pairing code" badala ya QR
+  // Namba nyingi: idadi ya juu ya namba (kamati) zilizo hewani kwa wakati mmoja.
+  // Kila socket inatumia RAM; Render ya bure ina 512MB kwa Django na worker pamoja.
+  vikaoMax: num('WA_VIKAO_MAX', 8),
+  kaguaVikaoSekunde: num('WA_KAGUA_VIKAO_SEKUNDE', 15),
+
+  // Hiari (mfumo wa zamani tu): namba ya kuunganisha kwa "pairing code" badala ya QR
   pairingNamba: (process.env.WA_NAMBA_PAIRING || '').replace(/\D/g, ''),
 
   port: process.env.PORT ? Number(process.env.PORT) : null,

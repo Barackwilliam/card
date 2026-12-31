@@ -11,14 +11,15 @@
   <div class="login-form">
     <section class="card" style="max-width:420px;width:100%;margin:6vh auto 0;padding:24px">
       <h1>Karibu</h1>
-      <p class="muted" style="margin-top:4px">Ingia kusimamia michango ya harusi.</p>
+      <p class="muted" style="margin-top:4px">Ingia kusimamia michango ya shughuli yako.</p>
       <form method="post" class="form" style="margin-top:18px">{% csrf_token %}
         {% if form.errors %}<div class="toast error"><svg class="ico"><use href="#i-alert"/></svg><span>Jina au nenosiri si sahihi. Jaribu tena.</span></div>{% endif %}
-        <div class="field"><label for="id_username">Jina la kuingia</label><input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required value="{{ form.username.value|default:'' }}"></div>
+        <div class="field"><label for="id_username">Namba ya simu au jina la kuingia</label><input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required value="{{ form.username.value|default:'' }}"></div>
         <div class="field"><label for="id_password">Nenosiri</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
         <input type="hidden" name="next" value="{{ next }}">
         <button class="btn pri block">Ingia</button>
       </form>
+      <p class="muted small" style="margin-top:14px">Huna akaunti? <a href="{% url 'jisajili' %}">Fungua akaunti bure</a></p>
     </section>
   </div>
 </div>

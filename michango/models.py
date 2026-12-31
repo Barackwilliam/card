@@ -24,7 +24,55 @@ def safisha_simu(simu: str) -> str:
     return digits
 
 
+class Kifurushi(models.Model):
+    """Kifurushi kinachouzwa kwa tukio (bei na vikomo vinawekwa na msimamizi kwenye admin)."""
+
+    kodi = models.SlugField("Kodi", max_length=30, unique=True)
+    jina = models.CharField(max_length=60)
+    maelezo = models.CharField(max_length=300, blank=True)
+    bei = models.PositiveIntegerField("Bei (TSh)")
+    wageni_max = models.PositiveIntegerField("Wageni wa juu", default=500)
+    siku = models.PositiveSmallIntegerField("Siku za kufanya kazi", default=90)
+    whatsapp = models.BooleanField("Kutuma kadi kwa WhatsApp", default=True)
+    vikumbusho = models.BooleanField("Vikumbusho na shukrani", default=True)
+    ipo_hai = models.BooleanField("Inauzwa", default=True)
+    mpangilio = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Kifurushi"
+        verbose_name_plural = "Vifurushi"
+        ordering = ["mpangilio", "bei"]
+
+    def __str__(self):
+        return f"{self.jina} (TSh {self.bei:,})"
+
+
+class HarusiQuerySet(models.QuerySet):
+    def za(self, user):
+        """Matukio ambayo mtumiaji huyu anaruhusiwa kuyaona (msimamizi anaona yote)."""
+        if not user.is_authenticated:
+            return self.none()
+        if user.is_staff:
+            return self
+        return self.filter(kamati__mtumiaji=user).distinct()
+
+
 class Harusi(models.Model):
+    """Tukio moja (harusi, send-off, msiba, ...). Jina la model linabaki "Harusi" kwa sababu za historia."""
+
+    AINA = [
+        ("harusi", "Harusi"),
+        ("sendoff", "Send-off"),
+        ("kitchen_party", "Kitchen party"),
+        ("mahafali", "Mahafali"),
+        ("harambee", "Harambee"),
+        ("msiba", "Msiba"),
+        ("nyingine", "Shughuli nyingine"),
+    ]
+    HALI = [("rasimu", "Rasimu (haijalipiwa)"), ("imelipwa", "Imelipiwa"), ("imeisha", "Muda umeisha")]
+    # Tukio la rasimu (halijalipiwa) linaruhusiwa wageni wachache ili kamati ijaribu mfumo
+    RASIMU_WAGENI_MAX = 10
+
     # (faili, jina linaloonyeshwa, CSS ya onyesho kwenye browser)
     FONTI_ZOTE = [
         ("PlayfairDisplay-BoldItalic.ttf", "Playfair", "italic 700 {px}px 'Playfair Display'"),
@@ -75,11 +123,23 @@ class Harusi(models.Model):
     ujumbe_salio = models.TextField("Kikumbusho (wenye salio la ahadi)", blank=True, default="")
     ujumbe_shukrani = models.TextField("Ujumbe wa shukrani", blank=True, default="")
 
+    # Wateja wengi: mmiliki, kifurushi na hali ya malipo.
+    # Tukio lisilo na mmiliki (limeanzishwa na msimamizi au mfumo wa zamani) halina vikomo.
+    aina = models.CharField(max_length=20, choices=AINA, default="harusi", db_default="harusi")
+    mmiliki = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="matukio_yake"
+    )
+    kifurushi = models.ForeignKey(Kifurushi, null=True, blank=True, on_delete=models.PROTECT)
+    hali = models.CharField(max_length=12, choices=HALI, default="rasimu", db_default="rasimu")
+    inaisha_tarehe = models.DateField("Inafanya kazi mpaka", null=True, blank=True)
+
     created = models.DateTimeField(auto_now_add=True)
 
+    objects = HarusiQuerySet.as_manager()
+
     class Meta:
-        verbose_name = "Harusi"
-        verbose_name_plural = "Harusi"
+        verbose_name = "Tukio"
+        verbose_name_plural = "Matukio"
 
     def __str__(self):
         return self.jina
@@ -87,6 +147,102 @@ class Harusi(models.Model):
     @classmethod
     def ya_sasa(cls):
         return cls.objects.order_by("-created").first()
+
+    # ---------- Vikomo vya kifurushi ----------
+    @property
+    def bila_vikomo(self) -> bool:
+        return self.mmiliki_id is None
+
+    @property
+    def iko_hai(self) -> bool:
+        """Limelipiwa na muda wake haujaisha."""
+        if self.bila_vikomo:
+            return True
+        if self.hali != "imelipwa":
+            return False
+        return self.inaisha_tarehe is None or self.inaisha_tarehe >= timezone.localdate()
+
+    @property
+    def wageni_max(self) -> int | None:
+        if self.bila_vikomo:
+            return None
+        if self.iko_hai and self.kifurushi_id:
+            return self.kifurushi.wageni_max
+        return self.RASIMU_WAGENI_MAX
+
+    def kwa_nini_hawezi_kutuma(self, vikumbusho=False) -> str | None:
+        if self.bila_vikomo:
+            return None
+        if not self.iko_hai:
+            if self.hali == "rasimu":
+                return "Tukio hili bado halijalipiwa. Lipa kifurushi ili kutuma kwa WhatsApp."
+            return "Muda wa kifurushi cha tukio hili umeisha."
+        if self.kifurushi_id and not self.kifurushi.whatsapp:
+            return "Kifurushi chako hakina kutuma kwa WhatsApp."
+        if vikumbusho and self.kifurushi_id and not self.kifurushi.vikumbusho:
+            return "Kifurushi chako hakina vikumbusho. Badilisha kifurushi ili kuvitumia."
+        return None
+
+    def nafasi_ya(self, user) -> str | None:
+        """Nafasi ya mtumiaji kwenye kamati ('mwenyekiti', 'mweka_hazina', 'mtazamaji') au None."""
+        if user.is_staff:
+            return "mwenyekiti"
+        m = self.kamati.filter(mtumiaji=user).first()
+        return m.nafasi if m else None
+
+
+class Mwanakamati(models.Model):
+    NAFASI = [("mwenyekiti", "Mwenyekiti"), ("mweka_hazina", "Mweka hazina"), ("mtazamaji", "Mtazamaji")]
+
+    harusi = models.ForeignKey(Harusi, on_delete=models.CASCADE, related_name="kamati")
+    mtumiaji = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="kamati_zake")
+    nafasi = models.CharField(max_length=20, choices=NAFASI, default="mwenyekiti")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Mwanakamati"
+        verbose_name_plural = "Wanakamati"
+        constraints = [models.UniqueConstraint(fields=["harusi", "mtumiaji"], name="mwanakamati_mmoja")]
+
+    def __str__(self):
+        return f"{self.mtumiaji} ({self.get_nafasi_display()}) - {self.harusi}"
+
+
+class Malipo(models.Model):
+    """Malipo ya kifurushi kupitia Pesapal. Pesa za michango ya wageni HAZIPITI hapa."""
+
+    HALI = [
+        ("inasubiri", "Inasubiri"),
+        ("imekamilika", "Imekamilika"),
+        ("imeshindwa", "Imeshindwa"),
+        ("imerudishwa", "Imerudishwa"),
+        ("batili", "Batili"),
+    ]
+
+    harusi = models.ForeignKey(Harusi, on_delete=models.CASCADE, related_name="malipo")
+    kifurushi = models.ForeignKey(Kifurushi, on_delete=models.PROTECT)
+    mtumiaji = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    kiasi = models.PositiveIntegerField("Kiasi (TSh)")
+    sarafu = models.CharField(max_length=8, default="TZS")
+    kumbukumbu = models.CharField("Merchant reference", max_length=50, unique=True)
+    order_tracking_id = models.CharField(max_length=100, blank=True, db_index=True)
+    hali = models.CharField(max_length=12, choices=HALI, default="inasubiri")
+    njia = models.CharField("Njia ya malipo", max_length=40, blank=True)
+    confirmation_code = models.CharField(max_length=60, blank=True)
+    redirect_url = models.URLField(max_length=600, blank=True)
+    imetekelezwa = models.BooleanField("Tukio limefunguliwa", default=False)
+    raw = models.JSONField(default=dict, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    imekamilika_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Malipo"
+        verbose_name_plural = "Malipo"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.kumbukumbu} - TSh {self.kiasi:,} ({self.get_hali_display()})"
 
 
 class MgeniQuerySet(models.QuerySet):
@@ -242,7 +398,11 @@ class Ujumbe(models.Model):
 
 
 class WhatsAppHali(models.Model):
-    """Hali ya muunganisho wa Baileys. Inaandikwa na worker wa Node, inasomwa na Django (mstari mmoja, id=1)."""
+    """Hali ya muunganisho wa Baileys kwa namba moja (tukio moja).
+
+    Inaandikwa na worker wa Node, inasomwa na Django. Kila tukio lina mstari wake
+    (`harusi`). Funguo za session ziko `wa_auth` zikianza na `s<id>:`.
+    """
 
     HALI = [
         ("haijaanza", "Worker haijaanza"),
@@ -252,6 +412,11 @@ class WhatsAppHali(models.Model):
         ("imeondolewa", "Imeondolewa kwenye simu"),
     ]
 
+    harusi = models.OneToOneField(
+        Harusi, null=True, blank=True, on_delete=models.CASCADE, related_name="whatsapp_hali"
+    )
+    # Worker inafungua session hii tu ikiwa True (kamati imebofya "Unganisha" na tukio liko hai)
+    inahitajika = models.BooleanField(default=False, db_default=False)
     hali = models.CharField(max_length=20, choices=HALI, default="haijaanza")
     qr = models.TextField(blank=True)
     namba = models.CharField(max_length=40, blank=True)
@@ -275,9 +440,20 @@ class WhatsAppHali(models.Model):
         verbose_name_plural = "Hali ya WhatsApp"
 
     @classmethod
-    def pata(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
+    def pata(cls, harusi=None):
+        if harusi is None:
+            obj, _ = cls.objects.get_or_create(pk=1)
+            return obj
+        obj, _ = cls.objects.get_or_create(harusi=harusi)
         return obj
+
+    @property
+    def kiambishi(self) -> str:
+        """Mwanzo wa majina ya funguo za session hii kwenye wa_auth."""
+        return f"s{self.pk}:"
+
+    def futa_session(self):
+        WhatsAppAuth.objects.filter(jina__startswith=self.kiambishi).delete()
 
     @property
     def worker_yuko_hewani(self):
@@ -289,7 +465,7 @@ class WhatsAppHali(models.Model):
 
 
 class WhatsAppAuth(models.Model):
-    """Funguo za session ya Baileys (zinaandikwa na worker). Session inabaki hata server ikizimwa."""
+    """Funguo za session za Baileys (zinaandikwa na worker). Jina linaanza na `s<id ya wa_hali>:`."""
 
     jina = models.CharField(max_length=255, primary_key=True)
     data = models.TextField()

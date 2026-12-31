@@ -22,7 +22,7 @@ from .forms import (
 )
 from .ingiza import ingiza_csv
 from .kadi import tengeneza_kadi
-from .models import Harusi, Mchango, Mgeni, Ujumbe, WhatsAppAuth, WhatsAppHali, safisha_simu
+from .models import Harusi, Mchango, Mgeni, Ujumbe, WhatsAppHali, safisha_simu
 
 log = logging.getLogger("michango")
 
@@ -48,13 +48,39 @@ def _wageni_wa_kichujio(harusi, kichujio, q):
     return qs
 
 
+def tukio_la_ombi(request):
+    """Tukio lililochaguliwa na mtumiaji (kwenye session), likiwa ni lake. Vinginevyo None."""
+    qs = Harusi.objects.za(request.user).select_related("kifurushi")
+    tid = request.session.get("tukio_id")
+    harusi = qs.filter(pk=tid).first() if tid else None
+    if harusi is None:
+        wawili = list(qs.order_by("-created")[:2])
+        if len(wawili) == 1:
+            harusi = wawili[0]
+            request.session["tukio_id"] = harusi.pk
+    return harusi
+
+
 def harusi_au_setup(view):
-    """Hakikisha kuna harusi; vinginevyo onyesha ukurasa wa kuanzisha."""
+    """Hakikisha mtumiaji ana tukio lililochaguliwa na analoruhusiwa kuliona.
+
+    Kila mtumiaji anaona matukio ya kamati yake tu (msimamizi anaona yote).
+    Mtazamaji wa kamati anaona tu; hawezi kubadilisha chochote.
+    """
 
     def wrapper(request, *args, **kwargs):
-        harusi = Harusi.ya_sasa()
-        if not harusi:
-            return anzisha(request)
+        harusi = tukio_la_ombi(request)
+        if harusi is None:
+            if Harusi.objects.za(request.user).exists():
+                return redirect("matukio")
+            if request.user.is_staff and not Harusi.objects.exists():
+                return anzisha(request)
+            return redirect("tukio_jipya")
+        nafasi = harusi.nafasi_ya(request.user)
+        if request.method == "POST" and nafasi == "mtazamaji":
+            messages.error(request, "Wewe ni mtazamaji kwenye kamati hii; huwezi kubadilisha taarifa.")
+            return redirect("dashibodi")
+        request.harusi, request.nafasi = harusi, nafasi
         return view(request, harusi, *args, **kwargs)
 
     wrapper.__name__ = view.__name__
@@ -93,7 +119,7 @@ def dashibodi(request, harusi):
     t = huduma.takwimu(harusi)
     michango = Mchango.objects.filter(mgeni__harusi=harusi).select_related("mgeni")[:6]
     siku_zilizobaki = (harusi.tarehe_mwisho - timezone.localdate()).days
-    wa = WhatsAppHali.pata() if t["whatsapp_backend"] == "baileys" else None
+    wa = WhatsAppHali.pata(harusi) if t["whatsapp_backend"] == "baileys" else None
     wa_tayari = (wa.hali == "imeunganishwa" and wa.worker_yuko_hewani) if wa else t["whatsapp_backend"] == "cloud"
     hatua = [
         {"jina": "Ingiza orodha ya wageni", "imekamilika": t["wageni"] > 0, "url": reverse("ingiza")},
@@ -192,6 +218,10 @@ def wageni_kitendo(request, harusi):
         return redirect(rudi)
 
     if kitendo == "tuma_kadi":
+        sababu = harusi.kwa_nini_hawezi_kutuma()
+        if sababu:
+            messages.warning(request, sababu)
+            return redirect(rudi)
         tumwa, jaribio, shindwa, rukwa, foleni = 0, 0, 0, 0, 0
         for m in chaguliwa.select_related("harusi"):
             u = huduma.tuma_kadi(m)
@@ -526,8 +556,8 @@ def _kadi_zimebadilika(request, harusi):
 @harusi_au_setup
 def whatsapp_hali(request, harusi):
     """Hali ya Baileys: QR ya kuunganisha, foleni, na kusitisha/kuendelea."""
-    hali = WhatsAppHali.pata()
-    if request.method == "POST" and request.user.is_staff:
+    hali = WhatsAppHali.pata(harusi)
+    if request.method == "POST":
         kitendo = request.POST.get("kitendo")
         if kitendo == "sitisha":
             hali.imesitishwa = True
@@ -544,12 +574,17 @@ def whatsapp_hali(request, harusi):
             if namba and len(namba) < 11:
                 messages.error(request, "Namba si kamili. Andika kama 0754123456 au +255754123456.")
                 return redirect("whatsapp")
+            sababu = harusi.kwa_nini_hawezi_kutuma()
+            if sababu:
+                messages.warning(request, sababu)
+                return redirect("whatsapp")
+            hali.inahitajika = True
             hali.anza_upya = True
             hali.pairing_namba = namba
             hali.hali, hali.qr, hali.namba = "inaunganisha", "", ""
             hali.taarifa = "Inaondoa namba ya zamani na kuandaa muunganisho mpya"
             hali.save()
-            WhatsAppAuth.objects.all().delete()
+            hali.futa_session()
             messages.success(
                 request,
                 "Namba ya zamani imeondolewa. Subiri sekunde 10-30: "
@@ -582,6 +617,7 @@ def whatsapp_hali(request, harusi):
         "zilizoshindwa_leo": jumbe.filter(hali="umeshindwa", updated__date=leo).count(),
         "za_karibuni": jumbe.exclude(hali="jaribio").select_related("mgeni")[:15],
         "ndani_ya_saa": huduma.SAA_YA_KUANZA <= timezone.localtime().hour < huduma.SAA_YA_MWISHO,
+        "sababu_ya_kutotuma": harusi.kwa_nini_hawezi_kutuma(),
         "sasa": timezone.now(),
     }
     if request.GET.get("json"):
@@ -598,9 +634,10 @@ def afya(request):
     data = {"ok": True, "whatsapp": whatsapp.backend()}
     if data["whatsapp"] == "baileys":
         try:
-            h = WhatsAppHali.objects.filter(pk=1).first()
-            data["worker_hewani"] = bool(h and h.worker_yuko_hewani)
-            data["hali"] = h.hali if h else "haijaanza"
+            namba = list(WhatsAppHali.objects.filter(inahitajika=True))
+            data["namba"] = len(namba)
+            data["worker_hewani"] = any(h.worker_yuko_hewani for h in namba)
+            data["zimeunganishwa"] = sum(h.hali == "imeunganishwa" for h in namba)
         except Exception:
             data["ok"] = False
     return JsonResponse(data)
@@ -629,8 +666,9 @@ def cron_vikumbusho(request):
         )
     if not hmac.compare_digest(iliyotumwa, siri):
         return HttpResponseForbidden("Siri hailingani na CRON_SECRET ya server. Hakikisha umenakili neno lilelile.")
+    huduma.funga_yaliyoisha()
     matokeo = {}
-    for h in Harusi.objects.all():
+    for h in Harusi.objects.exclude(hali="imeisha"):
         r = huduma.tuma_vikumbusho(h)
         matokeo[h.jina] = {"vimetumwa": r.vimetumwa, "vimerukwa": r.vimerukwa, "vimeshindwa": r.vimeshindwa,
                            "sababu": r.sababu}

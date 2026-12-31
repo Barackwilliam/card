@@ -394,8 +394,8 @@ class BaileysTests(Msingi):
         from .models import WhatsAppHali
 
         self.client.force_login(User.objects.create_user("w", password="nenosiri-zuri-123", is_staff=True))
-        h = WhatsAppHali.pata()
-        h.hali, h.qr = "inasubiri_qr", "2@abc,def"
+        h = WhatsAppHali.pata(self.h)
+        h.hali, h.qr, h.inahitajika = "inasubiri_qr", "2@abc,def", True
         h.mapigo = timezone_now()
         h.save()
         r = self.client.get(reverse("whatsapp"))
@@ -403,11 +403,11 @@ class BaileysTests(Msingi):
         self.assertEqual(self.client.get(reverse("whatsapp"), {"json": 1}).json()["hali"], "inasubiri_qr")
         huduma.tuma_kadi(self.m)
         self.client.post(reverse("whatsapp"), {"kitendo": "sitisha"})
-        self.assertTrue(WhatsAppHali.pata().imesitishwa)
+        self.assertTrue(WhatsAppHali.pata(self.h).imesitishwa)
         self.client.post(reverse("whatsapp"), {"kitendo": "futa_foleni"})
         self.assertEqual(Ujumbe.objects.get(mgeni=self.m).hali, "imeghairiwa")
         self.client.post(reverse("whatsapp"), {"kitendo": "endelea"})
-        self.assertFalse(WhatsAppHali.pata().imesitishwa)
+        self.assertFalse(WhatsAppHali.pata(self.h).imesitishwa)
         r = self.client.get(reverse("dashibodi"))
         self.assertEqual(r.status_code, 200)
 
@@ -759,8 +759,9 @@ class NambaMpyaTests(Msingi):
     def test_kuunganisha_namba_nyingine(self):
         from .models import WhatsAppAuth, WhatsAppHali
 
-        WhatsAppAuth.objects.create(jina="creds", data="{}")
-        h = WhatsAppHali.pata()
+        h = WhatsAppHali.pata(self.h)
+        WhatsAppAuth.objects.create(jina=f"{h.kiambishi}creds", data="{}")
+        WhatsAppAuth.objects.create(jina="s999:creds", data="{}")  # session ya tukio lingine ibaki
         h.hali, h.namba = "imeunganishwa", "+255700000000"
         h.save()
         r = self.client.post(reverse("whatsapp"), {"kitendo": "namba_mpya", "pairing_namba": "0711 000 009"}, follow=True)
@@ -769,7 +770,8 @@ class NambaMpyaTests(Msingi):
         self.assertTrue(h.anza_upya)
         self.assertEqual(h.pairing_namba, "255711000009")
         self.assertEqual((h.hali, h.namba), ("inaunganisha", ""))
-        self.assertFalse(WhatsAppAuth.objects.exists())
+        self.assertTrue(h.inahitajika)
+        self.assertEqual(list(WhatsAppAuth.objects.values_list("jina", flat=True)), ["s999:creds"])
         r = self.client.post(reverse("whatsapp"), {"kitendo": "namba_mpya", "pairing_namba": "0711"}, follow=True)
         self.assertContains(r, "Namba si kamili")
 
@@ -777,7 +779,7 @@ class NambaMpyaTests(Msingi):
         from .models import WhatsAppHali
 
         self.client.post(reverse("whatsapp"), {"kitendo": "vikomo", "kikomo_saa": "10", "kikomo_siku": "20"})
-        h = WhatsAppHali.pata()
+        h = WhatsAppHali.pata(self.h)
         self.assertEqual((h.kikomo_saa, h.kikomo_siku), (10, 20))
         self.client.post(reverse("whatsapp"), {"kitendo": "vikomo", "kikomo_saa": "999", "kikomo_siku": "1"})
         h.refresh_from_db()
