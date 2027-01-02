@@ -1,7 +1,7 @@
 import re
 
 from django.conf import settings
-from django.db import models
+from django.db import connection, models
 from django.db.models import OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -442,7 +442,9 @@ class WhatsAppHali(models.Model):
     @classmethod
     def pata(cls, harusi=None):
         if harusi is None:
-            obj, _ = cls.objects.get_or_create(pk=1)
+            obj, mpya = cls.objects.get_or_create(pk=1)
+            if mpya:   # id=1 imeandikwa moja kwa moja: Postgres haisogezi sequence yenyewe
+                sogeza_sequences(connection, [cls])
             return obj
         obj, _ = cls.objects.get_or_create(harusi=harusi)
         return obj
@@ -472,3 +474,18 @@ class WhatsAppAuth(models.Model):
 
     class Meta:
         db_table = "wa_auth"
+
+
+def sogeza_sequences(conn, models_):
+    """Weka sequence za id za models hizi kwenye MAX(id) (Postgres tu; SQLite haina haja).
+
+    Mstari ukiandikwa kwa id ya moja kwa moja (kama `wa_hali` id=1), Postgres haisogezi
+    sequence, na INSERT inayofuata inapata id ile ile (IntegrityError, 500).
+    """
+    from django.core.management.color import no_style
+
+    sql = conn.ops.sequence_reset_sql(no_style(), models_)
+    if sql:
+        with conn.cursor() as c:
+            for q in sql:
+                c.execute(q)

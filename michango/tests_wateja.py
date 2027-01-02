@@ -271,3 +271,49 @@ class KurasaMpyaTests(WatejaMsingi):
         self.client.force_login(self.a)
         for jina in ["matukio", "tukio_jipya", "lipa", "dashibodi", "wageni", "whatsapp", "mipangilio", "michango", "kumbusha"]:
             self.assertEqual(self.client.get(reverse(jina)).status_code, 200, jina)
+
+
+class WaHaliSequenceTests(TestCase):
+    """Dashibodi ya tukio jipya ilirudisha 500 kwenye Postgres (Jan 2 2027): mstari wa zamani
+    wa wa_hali (id=1, ulioandikwa moja kwa moja na worker ya zamani) haukusogeza sequence,
+    kwa hiyo mstari mpya ulipata id=1 tena. Kwenye SQLite tests hizi zinapita hata bila rekebisho;
+    zilithibitishwa kwenye Postgres 16 (zinafeli bila rekebisho, zinapita nalo)."""
+
+    def setUp(self):
+        from django.conf import settings
+        p = override_settings(WHATSAPP={**settings.WHATSAPP, "BACKEND": "baileys"})
+        p.enable()
+        self.addCleanup(p.disable)
+
+    def _ingiza_mstari_wa_zamani(self):
+        from django.db import connection
+        with connection.cursor() as c:
+            c.execute(
+                "INSERT INTO wa_hali (id, inahitajika, hali, qr, namba, taarifa, imesitishwa, anza_upya,"
+                " pairing_namba, kikomo_siku, kikomo_saa, sababu_ya_kusimama, kikomo_cha_whatsapp, updated)"
+                " VALUES (1, false, 'haijaanza', '', '', '', false, false, '', 40, 15, '', '', CURRENT_TIMESTAMP)"
+            )
+
+    def _tukio_jipya_na_dashibodi(self):
+        self.client.post(reverse("jisajili"), {"jina": "Asha", "simu": "0712345678", "email": "",
+                                               "nenosiri": NENOSIRI, "nenosiri2": NENOSIRI})
+        r = self.client.post(reverse("tukio_jipya"), {
+            "aina": "harusi", "jina": "Harusi ya Asha", "mwenye_harusi": "Asha na Juma", "familia": "",
+            "tarehe_mwisho": (date.today() + timedelta(days=60)).isoformat(), "malipo": "M-Pesa 0754 000 000"})
+        self.assertEqual(r.status_code, 302)
+        return self.client.get(reverse("dashibodi"))
+
+    def test_dashibodi_ya_tukio_jipya_baada_ya_migration(self):
+        from django.db import connection
+        from .models import sogeza_sequences
+        self._ingiza_mstari_wa_zamani()
+        sogeza_sequences(connection, [WhatsAppHali])   # kama migration 0013 inavyofanya
+        r = self._tukio_jipya_na_dashibodi()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(WhatsAppHali.objects.count(), 2)
+        self.assertNotEqual(WhatsAppHali.objects.get(harusi__isnull=False).pk, 1)
+
+    def test_pata_bila_tukio_haizuii_mistari_mipya(self):
+        self.assertEqual(WhatsAppHali.pata().pk, 1)
+        r = self._tukio_jipya_na_dashibodi()
+        self.assertEqual(r.status_code, 200)
