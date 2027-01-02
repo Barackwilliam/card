@@ -118,6 +118,7 @@ Imekamilika:
 - Wateja wengi (Awamu 1, PR #1): usajili kwa simu, matukio mengi kwa kila mtumiaji, kamati (mwenyekiti / mweka hazina / mtazamaji), vifurushi (Admin > Vifurushi), rasimu = wageni 10 bila WhatsApp, malipo ya kifurushi kwa Pesapal (IPN inahakiki kiasi, sarafu na merchant reference), matukio yaliyoisha yanafungwa na cron, worker ya namba nyingi
 - Bei za vifurushi kwenye migration ni za muda (kadi 20k / michango 60k / kamati plus 150k); mmiliki aziweke admin
 Inaendelea:
+- Postgres: ukiandika mstari kwa id ya moja kwa moja (kama `wa_hali` id=1), sogeza sequence kwa `models.sogeza_sequences()`; vinginevyo INSERT inayofuata inapata id ile ile (dashibodi ya tukio jipya ilirudisha 500 Jan 2 2027; migration 0013 imerekebisha).
 - GitGuardian inaripoti "Username Password" kwenye `michango/tests_wateja.py` (fixture ya test, nenosiri linatengenezwa kila test; si siri halisi); kuiweka "false positive" ni uamuzi wa mmiliki
 
 ## 🐛 Bugs zinazojulikana
