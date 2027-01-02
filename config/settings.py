@@ -164,8 +164,22 @@ WHATSAPP = {
     },
 }
 
+# Pesapal: malipo ya vifurushi vya matukio (sio michango ya wageni).
+PESAPAL = {
+    "CONSUMER_KEY": env("PESAPAL_CONSUMER_KEY", ""),
+    "CONSUMER_SECRET": env("PESAPAL_CONSUMER_SECRET", ""),
+    "ENV": env("PESAPAL_ENV", "sandbox"),
+    "IPN_ID": env("PESAPAL_IPN_ID", ""),
+    "EMAIL_YA_AKIBA": env("PESAPAL_EMAIL_YA_AKIBA", "info@jamiitek.com"),
+}
+
 # Siri ya kuruhusu huduma ya nje (cron) kuanzisha utumaji wa vikumbusho.
 CRON_SECRET = env("CRON_SECRET", "")
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "michango.auth.SimuBackend",  # kuingia kwa namba ya simu kwa muundo wowote
+]
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashibodi"

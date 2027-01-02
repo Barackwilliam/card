@@ -30,6 +30,8 @@
     <a href="{% url 'kumbusha' %}" class="{% if u == 'kumbusha' %}on{% endif %}"><svg class="ico"><use href="#i-bell"/></svg>Kumbusha</a>
     <a href="{% url 'whatsapp' %}" class="{% if u == 'whatsapp' %}on{% endif %}"><svg class="ico"><use href="#i-chat"/></svg>WhatsApp</a>
     <span class="sb-lbl">Mfumo</span>
+    <a href="{% url 'matukio' %}" class="{% if u in 'matukio tukio_jipya' %}on{% endif %}"><svg class="ico"><use href="#i-heart"/></svg>Matukio yangu</a>
+    {% if harusi and not harusi.bila_vikomo %}<a href="{% url 'lipa' %}" class="{% if u == 'lipa' %}on{% endif %}"><svg class="ico"><use href="#i-wallet"/></svg>Kifurushi</a>{% endif %}
     <a href="{% url 'mipangilio' %}" class="{% if u in 'mipangilio password_change' %}on{% endif %}"><svg class="ico"><use href="#i-settings"/></svg>Mipangilio</a>
   </nav>
   {% if harusi %}
@@ -65,6 +67,7 @@
 
 <main class="main {% block main_class %}{% endblock %}">
   {% if messages %}<div class="toasts" role="status">{% for m in messages %}<div class="toast {{ m.tags }}"><svg class="ico"><use href="#{% if m.tags == 'success' %}i-check{% else %}i-alert{% endif %}"/></svg><span>{{ m }}</span></div>{% endfor %}</div>{% endif %}
+  {% if harusi and not harusi.iko_hai and u != 'lipa' %}<a class="notice" href="{% url 'lipa' %}" style="margin-bottom:14px"><svg class="ico"><use href="#i-wallet"/></svg><span>{% if harusi.hali == "imeisha" %}Muda wa kifurushi umeisha. Gusa hapa kuongeza siku.{% else %}Tukio hili ni la majaribio (wageni {{ harusi.wageni_max }}, bila WhatsApp). Gusa hapa kulipa kifurushi.{% endif %}</span></a>{% endif %}
   {% block content %}{% endblock %}
 </main>
 </div>

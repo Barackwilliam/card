@@ -1,0 +1,16 @@
+{% extends "michango/base.html" %}
+{% block title %}Jisajili{% endblock %}
+{% block brand %}Michango & Kadi{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<section class="card" style="max-width:460px;width:100%;margin:4vh auto 0;padding:24px">
+  <h1>Fungua akaunti</h1>
+  <p class="muted" style="margin-top:4px">Simamia wageni, kadi, ahadi na michango ya shughuli yako kutoka simu moja.</p>
+  <form method="post" class="form" style="margin-top:18px">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "michango/_field.html" %}{% endfor %}
+    <button class="btn pri block">Fungua akaunti</button>
+  </form>
+  <p class="muted small" style="margin-top:14px">Una akaunti tayari? <a href="{% url 'login' %}">Ingia</a></p>
+</section>
+{% endblock %}

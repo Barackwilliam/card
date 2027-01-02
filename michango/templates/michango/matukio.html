@@ -1,0 +1,25 @@
+{% extends "michango/base.html" %}
+{% block title %}Matukio yangu{% endblock %}
+{% block brand %}Matukio yangu{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Matukio yangu</h1><p class="muted small">Chagua tukio unalotaka kusimamia.</p></div></div>
+<section class="card">
+  {% if matukio %}
+  <ul class="list">
+    {% for t in matukio %}
+    <li><form method="post" action="{% url 'tukio_chagua' t.pk %}">{% csrf_token %}
+      <button class="item" style="width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:left">
+        <span class="avatar"><svg class="ico"><use href="#i-heart"/></svg></span>
+        <span class="item-main"><span class="item-title">{{ t.jina }}</span>
+          <span class="item-sub">{{ t.get_aina_display }} · {% if t.bila_vikomo %}Bila kikomo{% elif t.iko_hai %}{{ t.kifurushi.jina }} mpaka {{ t.inaisha_tarehe|date:"d.m.Y" }}{% else %}{{ t.get_hali_display }}{% endif %}{% if t.pk == la_sasa %} · unaliona sasa{% endif %}</span></span>
+        <svg class="ico muted"><use href="#i-next"/></svg>
+      </button></form></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Bado huna tukio.</p>
+  {% endif %}
+</section>
+<a class="btn pri block" href="{% url 'tukio_jipya' %}"><svg class="ico"><use href="#i-plus"/></svg>Unda tukio jipya</a>
+{% endblock %}

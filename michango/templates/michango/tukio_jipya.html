@@ -1,0 +1,14 @@
+{% extends "michango/base.html" %}
+{% block title %}Tukio jipya{% endblock %}
+{% block brand %}Tukio jipya{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Tukio jipya</h1><p class="muted small">Jaza taarifa za shughuli. Kadi ya mfano itatumika; unaweza kupakia kadi yako kwenye Mipangilio.</p></div></div>
+{% if kosa %}<div class="notice err"><svg class="ico"><use href="#i-alert"/></svg><span>{{ kosa }}</span></div>{% endif %}
+<section class="card"><form method="post" class="form">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "michango/_field.html" %}{% endfor %}
+  <button class="btn pri block">Unda tukio</button>
+</form></section>
+<p class="muted small">Ni bure kuunda tukio na kujaribu na wageni wachache. Unalipa kifurushi ukiwa tayari kutuma kadi kwa wageni wote.</p>
+{% endblock %}

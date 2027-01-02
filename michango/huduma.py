@@ -64,7 +64,10 @@ def _tuma(mgeni, aina, template, params, picha_url=None, maandishi=None) -> Ujum
     return _rekodi(mgeni, aina, whatsapp.tuma_template(mgeni.simu, template, params, picha_url=picha_url))
 
 
-def kwa_nini_hawezi_kutumiwa(mgeni) -> str | None:
+def kwa_nini_hawezi_kutumiwa(mgeni, vikumbusho=False) -> str | None:
+    sababu = mgeni.harusi.kwa_nini_hawezi_kutuma(vikumbusho=vikumbusho)
+    if sababu:
+        return sababu
     if not mgeni.simu:
         return "Hana namba ya simu."
     if mgeni.amejitoa:
@@ -120,7 +123,7 @@ def tuma_jaribio_sasa(mgeni: Mgeni) -> tuple[Ujumbe | None, str]:
 
 def tuma_kikumbusho(mgeni: Mgeni, maandishi: str | None = None) -> Ujumbe | None:
     """maandishi: ujumbe ulioandikwa sasa hivi (ukurasa wa Kumbusha); usipotolewa, wa Mipangilio unatumika."""
-    if kwa_nini_hawezi_kutumiwa(mgeni):
+    if kwa_nini_hawezi_kutumiwa(mgeni, vikumbusho=True):
         return None
     h = mgeni.harusi
     jumla = mgeni.jumla
@@ -139,7 +142,7 @@ def tuma_kikumbusho(mgeni: Mgeni, maandishi: str | None = None) -> Ujumbe | None
 
 def tuma_shukrani(mchango: Mchango) -> Ujumbe | None:
     mgeni = mchango.mgeni
-    if not mgeni.harusi.shukrani_zimewashwa or kwa_nini_hawezi_kutumiwa(mgeni):
+    if not mgeni.harusi.shukrani_zimewashwa or kwa_nini_hawezi_kutumiwa(mgeni, vikumbusho=True):
         return None
     return _tuma(
         mgeni, "shukrani", "shukrani",
@@ -179,6 +182,10 @@ def tuma_vikumbusho(harusi: Harusi, sasa=None, kundi=None, maandishi=None, ruhus
     leo_local = timezone.localtime(sasa)
     res = MatokeoVikumbusho()
 
+    sababu = harusi.kwa_nini_hawezi_kutuma(vikumbusho=True)
+    if sababu:
+        res.sababu = sababu
+        return res
     if not harusi.vikumbusho_vimewashwa or harusi.vikumbusho_kwa_siku == 0:
         res.sababu = "Vikumbusho vimezimwa."
         return res
@@ -306,3 +313,19 @@ def maandishi_ya_orodha(harusi, kichujio, wageni) -> str:
     if mwisho:
         mistari += ["", mwisho.format(tarehe=tarehe(harusi.tarehe_mwisho))]
     return "\n".join(mistari)
+
+
+def funga_yaliyoisha(leo=None) -> int:
+    """Matukio yaliyolipiwa ambayo muda wake umeisha: yaweke "imeisha" na uzime namba zao za WhatsApp."""
+    from .models import WhatsAppHali
+
+    leo = leo or timezone.localdate()
+    qs = Harusi.objects.filter(mmiliki__isnull=False, hali="imelipwa", inaisha_tarehe__lt=leo)
+    ids = list(qs.values_list("pk", flat=True))
+    if ids:
+        Harusi.objects.filter(pk__in=ids).update(hali="imeisha")
+        WhatsAppHali.objects.filter(harusi_id__in=ids).update(inahitajika=False)
+        Ujumbe.objects.filter(mgeni__harusi_id__in=ids, hali="kwenye_foleni").update(
+            hali="imeghairiwa", kosa="Muda wa kifurushi umeisha"
+        )
+    return len(ids)

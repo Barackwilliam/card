@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_wateja
 
 urlpatterns = [
     path("", views.dashibodi, name="dashibodi"),
@@ -20,6 +20,13 @@ urlpatterns = [
     path("kumbusha/", views.kumbusha, name="kumbusha"),
     path("whatsapp/", views.whatsapp_hali, name="whatsapp"),
     path("mipangilio/", views.mipangilio, name="mipangilio"),
+    path("jisajili/", views_wateja.jisajili, name="jisajili"),
+    path("matukio/", views_wateja.matukio, name="matukio"),
+    path("matukio/<int:pk>/chagua/", views_wateja.tukio_chagua, name="tukio_chagua"),
+    path("matukio/jipya/", views_wateja.tukio_jipya, name="tukio_jipya"),
+    path("lipa/", views_wateja.lipa, name="lipa"),
+    path("malipo/pesapal/rudi/", views_wateja.pesapal_rudi, name="pesapal_rudi"),
+    path("malipo/pesapal/ipn/", views_wateja.pesapal_ipn, name="pesapal_ipn"),
     path("cron/vikumbusho/", views.cron_vikumbusho, name="cron_vikumbusho"),
     path("afya/", views.afya, name="afya"),
     path("webhook/whatsapp/", views.webhook_whatsapp, name="webhook_whatsapp"),
