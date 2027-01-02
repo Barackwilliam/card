@@ -155,7 +155,7 @@ def tengeneza_pdf(harusi, kichujio, wageni, takwimu) -> bytes:
 
     doc = BaseDocTemplate(
         buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-        title=f"{kichwa} - {harusi.jina}", author="Michango ya Harusi",
+        title=f"{kichwa} - {harusi.jina}", author="JamiiKadi",
     )
     fremu_ya_kwanza = Frame(16 * mm, 20 * mm, w - 32 * mm, h - 20 * mm - 62 * mm, id="kwanza")
     fremu = Frame(16 * mm, 20 * mm, w - 32 * mm, h - 20 * mm - 22 * mm, id="nyingine")
@@ -283,5 +283,5 @@ def tengeneza_pdf(harusi, kichujio, wageni, takwimu) -> bytes:
     hadithi += [Spacer(1, 8 * mm), Paragraph(
         f"Ripoti hii imetolewa na mfumo wa michango wa {harusi.jina}. Mungu awabariki wote wanaotuchangia.", s_ndogo)]
 
-    doc.build(hadithi, canvasmaker=lambda *a, **k: _KurasaZote(*a, maelezo=f"Michango ya Harusi · {harusi.jina}", **k))
+    doc.build(hadithi, canvasmaker=lambda *a, **k: _KurasaZote(*a, maelezo=f"JamiiKadi · {harusi.jina}", **k))
     return buf.getvalue()

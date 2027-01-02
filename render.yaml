@@ -2,7 +2,7 @@
 # Thamani zenye "sync: false" utaombwa kuziandika wakati wa kuanzisha.
 services:
   - type: web
-    name: michango-harusi
+    name: jamiikadi
     runtime: python
     plan: free
     region: frankfurt

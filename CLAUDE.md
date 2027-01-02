@@ -1,4 +1,4 @@
-# CLAUDE.md — Michango & Kadi (repo card)
+# CLAUDE.md — JamiiKadi (repo card)
 
 Faili hili ni "kumbukumbu" ya project. Linasomwa kiotomatiki mwanzoni mwa kila session. Ni chanzo kikuu cha ukweli kuhusu project hii: lisome kwanza, liamini, na liweke likiwa sahihi.
 
@@ -35,7 +35,7 @@ Faili hili ni "kumbukumbu" ya project. Linasomwa kiotomatiki mwanzoni mwa kila s
 - Usi-commit `.env` au files zenye siri.
 
 ## 📌 Project ni nini
-Mfumo wa kusimamia michango na kadi za harusi: orodha ya wageni (CSV), kadi yenye jina la kila mgeni, kuingiza michango (M-Pesa, Mixx, Airtel, HaloPesa, benki, taslimu) na ahadi/salio, dashibodi, na WhatsApp (kadi, vikumbusho, shukrani). Mmiliki (Des 31 2026) ameamua iwe bidhaa ya JamiiTek inayouzwa kwa kamati za harusi/matukio, ikiunganishwa na JamiiTek Manage kama LeadScout na Studio.
+Mfumo wa kusimamia michango na kadi za harusi: orodha ya wageni (CSV), kadi yenye jina la kila mgeni, kuingiza michango (M-Pesa, Mixx, Airtel, HaloPesa, benki, taslimu) na ahadi/salio, dashibodi, na WhatsApp (kadi, vikumbusho, shukrani). Mmiliki (Des 31 2026) ameamua iwe bidhaa ya JamiiTek inayouzwa kwa kamati za harusi/matukio, ikiunganishwa na JamiiTek Manage kama LeadScout na Studio. Jina la bidhaa: **JamiiKadi** (mmiliki, Jan 2 2027; si "Michango").
 
 ## 🛠️ Tech stack
 - Lugha: Python (Django) + Node.js (worker ya WhatsApp)
@@ -44,7 +44,7 @@ Mfumo wa kusimamia michango na kadi za harusi: orodha ya wageni (CSV), kadi yeny
 - Database: PostgreSQL kwenye Supabase (session pooler, `DATABASE_URL`, psycopg 3); SQLite bila `DATABASE_URL`
 - Auth: Django auth (`/ingia/`, `/toka/`, `/jisajili/`); kamati inaingia kwa namba ya simu kwa muundo wowote (`michango/auth.py` SimuBackend); msimamizi anaundwa na `hakikisha_msimamizi` wakati wa build
 - Malipo: Pesapal API 3.0 (`michango/pesapal.py`), ada ya kifurushi tu
-- Hosting / Deploy: Render free, region frankfurt (`render.yaml`, service `michango-harusi`); worker ya Node inakimbia ndani ya service hiyo hiyo (`start.sh`)
+- Hosting / Deploy: Render free, region frankfurt (`render.yaml`, service `jamiikadi`); worker ya Node inakimbia ndani ya service hiyo hiyo (`start.sh`)
 - Huduma za nje: Supabase Storage (bucket `kadi`, ya umma, kwa sababu WhatsApp inapakua kadi kwa link), WhatsApp kwa Baileys (chaguo-msingi) au Meta Cloud API, GitHub Actions (cron ya vikumbusho)
 
 ## 📁 Muundo wa project
@@ -125,7 +125,7 @@ Inaendelea:
 - Tests za `mtumaji` za Node (zinahitaji Postgres + npm packages) hazijaendeshwa.
 
 ## 🎯 Hatua zinazofuata (kwa kipaumbele)
-1. Mmiliki: bei za vifurushi, subdomain (pendekezo: michango.jamiitek.co.tz), Render account + Supabase mpya (region moja), funguo za Pesapal (sandbox kwanza).
+1. Mmiliki: bei za vifurushi, subdomain (pendekezo: kadi.jamiitek.co.tz), Render account + Supabase mpya (region moja), funguo za Pesapal (sandbox kwanza).
 2. Kuunganisha na Manage: `GET /api/admin/summary/` (`{"service":"michango"}`, header `X-Admin-Key`) + SSO receiver kama Studio, kisha `'michango'` kwenye `SERVICES` za JamiiTek (`apps/services_admin.py`, `apps/services_sso.py`).
 3. UI ya kuongeza wanakamati, maandishi ya ujumbe kwa kila aina ya shughuli, landing page kwenye jamiitek.com.
 4. Kuthibitisha kama akaunti moja ya Pesapal inaweza kuwa na IPN tofauti kwa huduma hii.

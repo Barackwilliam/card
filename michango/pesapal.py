@@ -105,7 +105,7 @@ class Pesapal:
             "id": kumbukumbu,
             "currency": sarafu,
             "amount": float(kiasi),
-            "description": (maelezo or "Michango & Kadi")[:100],
+            "description": (maelezo or "JamiiKadi")[:100],
             "callback_url": callback_url,
             "notification_id": self.ipn_id(ipn_url),
             "billing_address": billing,
