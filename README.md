@@ -1,4 +1,6 @@
-# Mfumo wa Michango ya Harusi
+# JamiiKadi (repo card)
+
+JamiiKadi ni bidhaa ya JamiiTek: kadi, wageni, ahadi, michango na vikumbusho vya WhatsApp kwa kamati za shughuli (harusi, send-off, kitchen party, mahafali, harambee, misiba).
 
 Mfumo wa kusimamia michango ya harusi:
 
@@ -12,7 +14,7 @@ Teknolojia: Django 5.2, Postgres (Supabase), Supabase Storage, WhatsApp Cloud AP
 
 ---
 
-## Wateja wengi (Michango & Kadi ya JamiiTek)
+## Wateja wengi
 
 Mfumo mmoja unahudumia kamati nyingi:
 
